@@ -1,0 +1,9 @@
+.env
+chroma_db/
+data/cache/
+data/raw/
+data/processed/
+logs/
+__pycache__/
+*.pyc
+data/eval/chroma/

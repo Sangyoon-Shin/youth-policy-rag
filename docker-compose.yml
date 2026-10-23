@@ -1,0 +1,22 @@
+# 청년정책 RAG 길잡이 — Docker 실행
+#   docker compose up -d --build      시작 (처음엔 이미지 빌드 + 정책 수집·색인으로 몇 분)
+#   docker compose logs -f            로그 보기
+#   docker compose down               중지
+#
+# 키는 .env 에서 읽는다 (.env.example 참고).
+# 색인(chroma_db)·수집 데이터(data)·로그(logs)는 컨테이너 밖 폴더에 보존 → 다시 빌드해도 그대로.
+services:
+  app:
+    build: .
+    image: youth-policy-rag:latest
+    container_name: youth-policy-rag
+    env_file: .env
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
