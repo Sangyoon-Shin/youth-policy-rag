@@ -7,3 +7,9 @@ logs/
 __pycache__/
 *.pyc
 data/eval/chroma/
+
+# 평가 스크립트가 만드는 결과물 (저장소에 올리지 않음)
+docs/eval/
+docs/metrics.md
+docs/rag_comparison.md
+docs/test_report.md
