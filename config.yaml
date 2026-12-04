@@ -1,0 +1,73 @@
+# 청년정책 RAG 길잡이 — 실행 설정
+# 숫자는 코드에 하드코딩하지 않고 여기서 읽는다. ${VAR} 는 .env 값으로 치환된다.
+
+llm:
+  chat_model: ${CHAT_MODEL}
+  embedding_model: ${EMBEDDING_MODEL}
+  temperature: 0           # 모델이 temperature 지정을 거부하면 null 로 둔다
+  # 답변 생성(프롬프트 3)만 다른 모델로 — 기본 gpt-6.1-sol (.env 의 ANSWER_MODEL 로 변경, 예: gpt-5.4-nano)
+  # 검색어 추출·문서 선별·조건 파싱 같은 보조 호출은 계속 chat_model(저렴한 모델)
+  answer_model: ${ANSWER_MODEL}
+  answer_temperature: null   # 새 모델이 temperature 를 거부할 수 있어 기본은 보내지 않음
+
+# 청킹: 250/50 + 검색 시 앞뒤 청크 ±1 (retrieval.neighbor_window)
+chunking:
+  wiki:  { chunk_size: 250, chunk_overlap: 50 }
+  namu:  { chunk_size: 250, chunk_overlap: 50 }
+  web:   { chunk_size: 250, chunk_overlap: 50 }   # 정책 참고사이트(공공기관 페이지)
+  pdf:   { chunk_size: 250, chunk_overlap: 50 }
+  gov24: { mode: field, max_field_chars: 250, chunk_overlap: 50 }
+
+retrieval:
+  top_k: 5                 # 외부 문서 청크 수 (정책 메타 1건은 별도로 항상 포함)
+  search_type: similarity  # similarity | mmr
+  mmr_fetch_k: 30
+  mmr_k: 10
+  mmr_lambda: 0.5
+  near_dup_prefix_chars: 200
+  neighbor_window: 1       # 작은 청크로 찾고 앞뒤 1개씩 붙여 근거로 ('단, ~는 제외' 같은 뒷문장 보존)
+
+explore:
+  candidate_k: 30
+  max_results: 8
+
+collect:
+  max_queries: 4
+  max_candidates_per_query: 5
+  request_interval_sec: 1.0
+  max_retries: 3
+  backoff_base_sec: 1.5
+  timeout_sec: 20
+  page_timeout_sec: 8      # 기관 웹페이지(링크 탐색)는 짧게 기다리고 재시도 없이 건너뜀
+  sources: [wiki, gov24, namu, web]   # gov24 는 GOV24_API_KEY 가 있을 때만 · namu 는 제도명 제목 일치 문서만 · web 은 정책 참고사이트
+  ref_site_domains: [go.kr, or.kr, re.kr, ac.kr, gov.kr]   # 참고사이트는 공공기관 도메인만
+  ref_site_max_chars: 20000
+  ref_site_max_tabs: 6     # 같은 페이지의 탭(예: ttab1=0~3)을 몇 개까지 함께 받을지
+  browse:                  # 신청·참고 사이트에서 질문에 필요한 링크를 LLM 이 골라 따라가기 (rag/link_browse.py)
+    max_pages: 4           # 질문 1개당 읽을 최대 페이지 (시작 페이지 포함)
+    max_depth: 2           # 시작 페이지에서 몇 번까지 링크를 타고 들어갈지
+    open_per_step: 2       # 단계마다 LLM 이 고를 링크 수
+    links_per_step: 40     # LLM 에 보여 줄 링크 후보 수
+
+eval:
+  judge_model: gpt-5.4-nano   # 평가 채점 모델
+  chroma_dir: ./data/eval/chroma   # 실험용 색인 사본 (실서비스 색인은 건드리지 않음)
+
+youth_api:
+  page_size: 100
+  max_pages: 60
+
+paths:
+  chroma_dir: ./chroma_db
+  cache_dir: ./data/cache
+  sample_policies: ./data/sample_policies.json
+  manual_policies: ./data/manual_policies.json
+  raw_policies: ./data/raw/youth_policies.json
+  raw_gov24_policies: ./data/raw/gov24_policies.json
+  processed_policies: ./data/processed/policies.json
+  pdf_dir: ./data/pdf
+  log_dir: ./logs
+
+data:
+  policy_source: api       # sample | api | gov24  (api = 온통청년 실데이터, sample = 가상 샘플, gov24 = 대체 출처)
+  exclude_closed: true

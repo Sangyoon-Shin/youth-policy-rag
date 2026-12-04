@@ -1,0 +1,26 @@
+# 이미지에 넣지 않을 것 — 비밀 값은 env_file 로, 데이터·색인은 볼륨으로 넣는다
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+chroma_db/
+data/cache/
+data/raw/
+data/processed/
+data/pdf/
+data/eval/chroma/
+logs/
+
+docs/
+디자인참조*
+*.pdf
+.git/
+.gitignore
+.dockerignore
+.vscode/
+.idea/
+.claude/
